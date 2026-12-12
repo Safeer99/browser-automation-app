@@ -1,0 +1,49 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.*
+.yarn/*
+
+# Next.js / build outputs
+.next
+out
+build
+dist
+coverage
+
+# Version control & local tooling
+.git
+.gitignore
+.github
+.vscode
+.idea
+.vercel
+
+# Agent / editor metadata
+.agents
+.claude
+AGENTS.md
+CLAUDE.md
+skills-lock.json
+
+# Environment & secrets
+.env*
+!.env.example
+*.pem
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Logs & OS files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Docker & docs
+Dockerfile*
+.dockerignore
+README.md
