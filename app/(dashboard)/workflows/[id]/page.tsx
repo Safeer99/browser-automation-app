@@ -1,3 +1,5 @@
+import { WorkflowShell } from "@/features/workflows/components/workflow-shell"
+
 export default async function WorkflowPage({
   params,
 }: {
@@ -5,11 +7,5 @@ export default async function WorkflowPage({
 }) {
   const { id } = await params
 
-  return (
-    <main className="flex min-h-svh flex-col p-6">
-      <h1 className="font-heading text-lg font-medium tracking-tight">
-        Workflow {id}
-      </h1>
-    </main>
-  )
+  return <WorkflowShell workflowId={id} />
 }
