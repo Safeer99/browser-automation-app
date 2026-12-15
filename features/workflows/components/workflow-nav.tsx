@@ -1,7 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { Plus, Workflow } from "lucide-react"
+import { Plus, Workflow as WorkflowIcon } from "lucide-react"
+
+import { generateSlug } from "@/features/workflows/lib/generate-slug"
+import type { Workflow } from "@/lib/db/schema"
 
 import {
   Popover,
@@ -20,29 +23,27 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 
-const DUMMY_WORKFLOWS = [
-  { id: "dominant-wasp", name: "dominant-wasp" },
-  { id: "honest-reindeer", name: "honest-reindeer" },
-  { id: "expected-llama", name: "expected-llama" },
-  { id: "essential-ocelot", name: "essential-ocelot" },
-  { id: "creepy-echidna", name: "creepy-echidna" },
-  { id: "eastern-silkworm", name: "eastern-silkworm" },
-  { id: "cultural-lion", name: "cultural-lion" },
-  { id: "proud-weasel", name: "proud-weasel" },
-  { id: "regional-bonobo", name: "regional-bonobo" },
-]
+interface WorkflowNavProps {
+  workflows: Workflow[]
+  createWorkflowAction: (name: string) => Promise<void>
+}
 
-export function WorkflowNav() {
+export function WorkflowNav({
+  workflows,
+  createWorkflowAction,
+}: WorkflowNavProps) {
   const { state, isMobile } = useSidebar()
-  const [selectedWorkflow, setSelectedWorkflow] =
-    React.useState("dominant-wasp")
+  const [isPending, startTransition] = React.useTransition()
 
-  const workflowItems = DUMMY_WORKFLOWS.map((workflow) => (
+  function handleCreateWorkflow() {
+    startTransition(async () => {
+      await createWorkflowAction(generateSlug())
+    })
+  }
+
+  const workflowItems = workflows.map((workflow) => (
     <SidebarMenuItem key={workflow.id}>
-      <SidebarMenuButton
-        isActive={selectedWorkflow === workflow.id}
-        onClick={() => setSelectedWorkflow(workflow.id)}
-      >
+      <SidebarMenuButton>
         <span>{workflow.name}</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
@@ -57,13 +58,16 @@ export function WorkflowNav() {
               <Popover>
                 <PopoverTrigger asChild>
                   <SidebarMenuButton aria-label="Workflows">
-                    <Workflow />
+                    <WorkflowIcon />
                   </SidebarMenuButton>
                 </PopoverTrigger>
                 <PopoverContent side="right" align="start">
                   <SidebarMenu>
                     <SidebarMenuItem>
-                      <SidebarMenuButton>
+                      <SidebarMenuButton
+                        onClick={handleCreateWorkflow}
+                        disabled={isPending}
+                      >
                         <Plus />
                         <span>New workflow</span>
                       </SidebarMenuButton>
@@ -85,7 +89,11 @@ export function WorkflowNav() {
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Workflows</SidebarGroupLabel>
-      <SidebarGroupAction title="New workflow">
+      <SidebarGroupAction
+        title="New workflow"
+        onClick={handleCreateWorkflow}
+        disabled={isPending}
+      >
         <Plus />
         <span className="sr-only">New workflow</span>
       </SidebarGroupAction>
