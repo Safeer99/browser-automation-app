@@ -1,5 +1,6 @@
 "use client"
 
+import { RightSidebar } from "@/features/workflows/components/right-sidebar"
 import {
   ResizableHandle,
   ResizablePanel,
@@ -34,9 +35,7 @@ export function WorkflowShell({ workflowId }: WorkflowShellProps) {
       </ResizablePanel>
       <ResizableHandle />
       <ResizablePanel defaultSize="16rem" minSize="14rem" maxSize="36rem">
-        <div className="flex size-full items-center justify-center p-4 text-sm text-muted-foreground">
-          Inspector
-        </div>
+        <RightSidebar />
       </ResizablePanel>
     </ResizablePanelGroup>
   )
