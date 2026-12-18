@@ -22,3 +22,7 @@ enforces the shape.
 
 This project has Trigger.dev agent skills installed in `.agents/skills/`. Before writing or changing Trigger.dev code (background tasks, scheduled tasks, realtime, or chat.agent AI agents), load the most relevant skill: `trigger-authoring-tasks`, `trigger-chat-agent-advanced`, `trigger-cost-savings`, `trigger-getting-started`, `trigger-realtime-and-frontend`, `trigger-authoring-chat-agent`.
 <!-- TRIGGER.DEV SKILLS END -->
+
+# React Flow
+
+Do not rely on training data for React Flow (`@xyflow/react`) APIs, components, props, or general usage. Before writing or modifying React Flow code, search and consult [https://reactflow.dev/llms.txt](https://reactflow.dev/llms.txt) for up-to-date documentation.

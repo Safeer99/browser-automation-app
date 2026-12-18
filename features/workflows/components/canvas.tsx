@@ -12,24 +12,24 @@ import {
   ConnectionLineType,
   type Connection,
   type Edge,
-  type Node,
+  NodeTypes,
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
+import { StepNode } from "@/features/workflows/components/step-node"
+import { StepNodeType } from "@/features/workflows/nodes/node-registry"
 
-const initialNodes: Node[] = [
+const nodeTypes: NodeTypes = { step: StepNode }
+
+const initialNodes: StepNodeType[] = [
   {
-    id: "1",
+    id: "start",
+    type: "step",
     position: { x: 0, y: 0 },
-    data: { label: "Start" },
-  },
-  {
-    id: "2",
-    position: { x: 0, y: 120 },
-    data: { label: "Step 1" },
+    data: { type: "start", kind: "trigger", title: "Start", values: {} },
   },
 ]
 
-const initialEdges: Edge[] = [{ id: "e1-2", source: "1", target: "2" }]
+const initialEdges: Edge[] = []
 
 const emptySubscribe = () => () => {}
 
@@ -54,6 +54,7 @@ export function Canvas() {
   return (
     <div className="size-full">
       <ReactFlow
+        nodeTypes={nodeTypes}
         nodes={nodes}
         edges={edges}
         onNodesChange={onNodesChange}
