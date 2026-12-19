@@ -56,6 +56,13 @@
       "source": "clerk/skills",
       "sourceType": "github"
     },
+    "liveblocks-best-practices": {
+      "commit": "20eb227093c6279863472bf2381939c35ab4208b",
+      "computedHash": "e6093721ad87393526c9803f05ca93a591ee6f208347a48c45d90b806fdf7323",
+      "skillPath": "skills/liveblocks-best-practices/SKILL.md",
+      "source": "liveblocks/skills",
+      "sourceType": "github"
+    },
     "neon": {
       "commit": "974866428f5ac6b479f35e6e8f876a067ae991b9",
       "computedHash": "01d98c7c4351991f0ee9c2893d5b3a6dd08d6bf13631c04c21e16a31ff64f9d5",
