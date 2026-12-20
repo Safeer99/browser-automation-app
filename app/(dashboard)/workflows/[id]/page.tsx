@@ -1,5 +1,11 @@
-import { Room } from "@/features/workflows/components/room"
+import { auth } from "@clerk/nextjs/server"
+import { notFound } from "next/navigation"
+
 import { WorkflowShell } from "@/features/workflows/components/workflow-shell"
+import { Room } from "@/features/workflows/components/room"
+import { getWorkflow } from "@/features/workflows/data"
+
+import { liveblocks } from "@/lib/liveblocks"
 
 export default async function WorkflowPage({
   params,
@@ -7,6 +13,22 @@ export default async function WorkflowPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  const { orgId } = await auth()
+  if (!orgId) notFound()
+
+  const workflow = await getWorkflow(orgId, id)
+
+  if (!workflow) notFound()
+
+  await liveblocks.getOrCreateRoom(id, {
+    defaultAccesses: [],
+    groupsAccesses: {
+      [orgId]: ["room:write"],
+    },
+    metadata: {
+      title: workflow.name,
+    },
+  })
 
   return (
     <Room roomId={id}>
