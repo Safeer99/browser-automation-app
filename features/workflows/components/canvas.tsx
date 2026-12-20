@@ -1,22 +1,23 @@
 "use client"
 
-import { useCallback, useSyncExternalStore } from "react"
+import { useSyncExternalStore } from "react"
 import { useTheme } from "next-themes"
 import {
   ReactFlow,
   Background,
   Controls,
-  addEdge,
-  useNodesState,
-  useEdgesState,
   ConnectionLineType,
-  type Connection,
   type Edge,
   NodeTypes,
 } from "@xyflow/react"
-import "@xyflow/react/dist/style.css"
+import { useLiveblocksFlow, Cursors } from "@liveblocks/react-flow"
+
 import { StepNode } from "@/features/workflows/components/step-node"
 import { StepNodeType } from "@/features/workflows/nodes/node-registry"
+
+import "@xyflow/react/dist/style.css"
+import "@liveblocks/react-ui/styles.css"
+import "@liveblocks/react-flow/styles.css"
 
 const nodeTypes: NodeTypes = { step: StepNode }
 
@@ -41,15 +42,12 @@ export function Canvas() {
     () => false
   )
   const colorMode = mounted && resolvedTheme === "dark" ? "dark" : "light"
-  const [nodes, , onNodesChange] = useNodesState(initialNodes)
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges)
-
-  const onConnect = useCallback(
-    (connection: Connection) => {
-      setEdges((eds) => addEdge(connection, eds))
-    },
-    [setEdges]
-  )
+  const { nodes, edges, onNodesChange, onEdgesChange, onConnect, onDelete } =
+    useLiveblocksFlow<StepNodeType, Edge>({
+      suspense: true,
+      nodes: { initial: initialNodes },
+      edges: { initial: initialEdges },
+    })
 
   return (
     <div className="size-full">
@@ -60,8 +58,9 @@ export function Canvas() {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        onDelete={onDelete}
         fitView
-        forceColorMode={colorMode}
+        colorMode={colorMode}
         connectionLineType={ConnectionLineType.SmoothStep}
         connectionLineStyle={{ stroke: "var(--border)" }}
         defaultEdgeOptions={{
@@ -79,6 +78,7 @@ export function Canvas() {
       >
         <Background />
         <Controls />
+        <Cursors />
       </ReactFlow>
     </div>
   )
