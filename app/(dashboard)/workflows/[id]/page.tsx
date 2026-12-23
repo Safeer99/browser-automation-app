@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server"
+import { ReactFlowProvider } from "@xyflow/react"
 import { notFound } from "next/navigation"
 
 import { WorkflowShell } from "@/features/workflows/components/workflow-shell"
@@ -32,8 +33,10 @@ export default async function WorkflowPage({
   })
 
   return (
-    <Room roomId={id}>
-      <WorkflowShell workflowId={id} />
-    </Room>
+    <ReactFlowProvider>
+      <Room roomId={id}>
+        <WorkflowShell workflowId={id} />
+      </Room>
+    </ReactFlowProvider>
   )
 }
