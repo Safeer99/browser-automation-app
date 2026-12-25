@@ -1,13 +1,19 @@
 "use server"
 
 import { auth } from "@clerk/nextjs/server"
-import { auth as triggerAuth, tasks } from "@trigger.dev/sdk"
+import { runs, tasks } from "@trigger.dev/sdk"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { createWorkflow, deleteWorkflow } from "@/features/workflows/data"
-import { liveblocks } from "@/lib/liveblocks"
 import type { helloWorldTask } from "@/trigger/example"
+import type { WorkflowGraph } from "@/lib/db/schema"
+
+import { liveblocks } from "@/lib/liveblocks"
+import {
+  createWorkflow,
+  deleteWorkflow,
+  saveWorkflowGraph,
+} from "@/features/workflows/data"
 
 export async function createWorkflowAction(name: string) {
   const { orgId } = await auth()
@@ -45,24 +51,31 @@ export async function deleteWorkflowAction(id: string) {
   redirect("/")
 }
 
-export async function runWorkflowAction(message?: string) {
+export async function runWorkflowAction({
+  id,
+  graph,
+}: {
+  id: string
+  graph: WorkflowGraph
+}) {
   const { orgId } = await auth()
   if (!orgId) {
     throw new Error("No active organization")
   }
 
+  await saveWorkflowGraph({ orgId, id, graph })
+
   const handle = await tasks.trigger<typeof helloWorldTask>("hello-world", {
-    message,
+    message: "Hello World",
   })
 
-  const publicAccessToken =
-    handle.publicAccessToken ??
-    (await triggerAuth.createPublicToken({
-      scopes: { read: { runs: [handle.id] } },
-    }))
+  return handle
+}
 
-  return {
-    runId: handle.id,
-    publicAccessToken,
+export async function cancelWorkflowRunAction(runId: string) {
+  const { orgId } = await auth()
+  if (!orgId) {
+    throw new Error("No active organization")
   }
+  await runs.cancel(runId)
 }
