@@ -5,10 +5,10 @@ import { runs, tasks } from "@trigger.dev/sdk"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import type { helloWorldTask } from "@/trigger/example"
+import { liveblocks } from "@/lib/liveblocks"
 import type { WorkflowGraph } from "@/lib/db/schema"
 
-import { liveblocks } from "@/lib/liveblocks"
+import type { runWorkflowTask } from "@/features/workflows/tasks/run-workflow"
 import {
   createWorkflow,
   deleteWorkflow,
@@ -65,9 +65,16 @@ export async function runWorkflowAction({
 
   await saveWorkflowGraph({ orgId, id, graph })
 
-  const handle = await tasks.trigger<typeof helloWorldTask>("hello-world", {
-    message: "Hello World",
-  })
+  const handle = await tasks.trigger<typeof runWorkflowTask>(
+    "run-workflow",
+    {
+      workflowId: id,
+      orgId,
+    },
+    {
+      tags: [`workflow:${id}`],
+    }
+  )
 
   return handle
 }
