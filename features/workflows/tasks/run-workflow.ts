@@ -1,6 +1,9 @@
-import { logger, task } from "@trigger.dev/sdk"
-import { getWorkflow } from "@/features/workflows/data"
 import toposort from "toposort"
+import { logger, task } from "@trigger.dev/sdk"
+import { browserbase, Stagehand } from "@browserbasehq/stagehand"
+
+import { getWorkflow } from "@/features/workflows/data"
+import { nodeExecutors } from "@/features/workflows/nodes/node-executors"
 
 export const runWorkflowTask = task({
   id: "run-workflow",
@@ -25,10 +28,40 @@ export const runWorkflowTask = task({
 
     logger.log(`Running workflow ${workflow.name}`, { steps: order.length })
 
-    for (const id of order) {
-      const node = byId.get(id)!
-      logger.log(`Running step: ${node.data.title}`)
-      // TODO: actually execute the node instead of just logging it.
+
+      // The run owns one Browserbase session, opened lazily on the first browser step
+      // and reused by every later one, so the recording spans the whole flow. The 
+      // LLM routes through Browserbase's Model Gateway (BROWSERBASE_API_KEY), so no
+      // seperate provider key is needed.
+
+    let browser: Awaited<ReturnType<typeof browserbase.launch>> | undefined
+    let stagehand: Stagehand | undefined
+
+    const getStagehand = async () => {
+      if (stagehand) return stagehand
+      browser = await browserbase.launch({
+        apiKey: process.env.BROWSERBASE_API_KEY!,
+      })
+      stagehand = await Stagehand.create({
+        browser,
+        apiKey: process.env.BROWSERBASE_API_KEY!,
+        model: { modelName: "google/gemini-2.5-flash" },
+        logging: { level: "off" },
+      })
+      return stagehand
+    }
+
+    try {
+      for (const id of order) {
+        const node = byId.get(id)!
+        logger.log(`Running step: ${node.data.title}`)
+
+        const executor = nodeExecutors[node.data.type]
+        if (executor) await executor({ values: node.data.values, getStagehand })
+      }
+    } finally {
+      await stagehand?.close()
+      await browser?.close()
     }
 
     return { steps: order.length }
