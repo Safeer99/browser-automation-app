@@ -3,6 +3,10 @@ import { logger, task } from "@trigger.dev/sdk"
 import { browserbase, Stagehand } from "@browserbasehq/stagehand"
 
 import { getWorkflow } from "@/features/workflows/data"
+import {
+  interpolate,
+  type NodeOutputs,
+} from "@/features/workflows/lib/interpolate"
 import { nodeExecutors } from "@/features/workflows/nodes/node-executors"
 
 export const runWorkflowTask = task({
@@ -28,11 +32,10 @@ export const runWorkflowTask = task({
 
     logger.log(`Running workflow ${workflow.name}`, { steps: order.length })
 
-
-      // The run owns one Browserbase session, opened lazily on the first browser step
-      // and reused by every later one, so the recording spans the whole flow. The 
-      // LLM routes through Browserbase's Model Gateway (BROWSERBASE_API_KEY), so no
-      // seperate provider key is needed.
+    // The run owns one Browserbase session, opened lazily on the first browser step
+    // and reused by every later one, so the recording spans the whole flow. The
+    // LLM routes through Browserbase's Model Gateway (BROWSERBASE_API_KEY), so no
+    // seperate provider key is needed.
 
     let browser: Awaited<ReturnType<typeof browserbase.launch>> | undefined
     let stagehand: Stagehand | undefined
@@ -52,12 +55,22 @@ export const runWorkflowTask = task({
     }
 
     try {
+      const outputs: NodeOutputs = {}
+
       for (const id of order) {
         const node = byId.get(id)!
         logger.log(`Running step: ${node.data.title}`)
 
         const executor = nodeExecutors[node.data.type]
-        if (executor) await executor({ values: node.data.values, getStagehand })
+        if (executor) {
+          const values = Object.fromEntries(
+            Object.entries(node.data.values).map(([key, value]) => [
+              key,
+              interpolate(value, outputs),
+            ])
+          )
+          outputs[id] = await executor({ values, getStagehand })
+        }
       }
     } finally {
       await stagehand?.close()
