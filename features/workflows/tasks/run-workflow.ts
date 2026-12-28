@@ -1,5 +1,5 @@
 import toposort from "toposort"
-import { logger, task } from "@trigger.dev/sdk"
+import { logger, metadata, task } from "@trigger.dev/sdk"
 import { browserbase, Stagehand } from "@browserbasehq/stagehand"
 
 import { getWorkflow } from "@/features/workflows/data"
@@ -8,6 +8,11 @@ import {
   type NodeOutputs,
 } from "@/features/workflows/lib/interpolate"
 import { nodeExecutors } from "@/features/workflows/nodes/node-executors"
+
+export type RunStep = {
+  id: string
+  status: "pending" | "running" | "done" | "failed"
+}
 
 export const runWorkflowTask = task({
   id: "run-workflow",
@@ -31,6 +36,18 @@ export const runWorkflowTask = task({
       .filter((id) => connected.has(id))
 
     logger.log(`Running workflow ${workflow.name}`, { steps: order.length })
+
+    const steps: RunStep[] = order.map((id) => ({ id, status: "pending" }))
+    metadata.set("steps", steps)
+
+    const updateStep = (id: string, status: RunStep["status"]) => {
+      const step = steps.find((s) => s.id === id)
+      if (step) step.status = status
+      metadata.set(
+        "steps",
+        steps.map((s) => ({ ...s }))
+      )
+    }
 
     // The run owns one Browserbase session, opened lazily on the first browser step
     // and reused by every later one, so the recording spans the whole flow. The
@@ -61,15 +78,25 @@ export const runWorkflowTask = task({
         const node = byId.get(id)!
         logger.log(`Running step: ${node.data.title}`)
 
-        const executor = nodeExecutors[node.data.type]
-        if (executor) {
-          const values = Object.fromEntries(
-            Object.entries(node.data.values).map(([key, value]) => [
-              key,
-              interpolate(value, outputs),
-            ])
-          )
-          outputs[id] = await executor({ values, getStagehand })
+        updateStep(id, "running")
+        await metadata.flush()
+
+        try {
+          const executor = nodeExecutors[node.data.type]
+          if (executor) {
+            const values = Object.fromEntries(
+              Object.entries(node.data.values).map(([key, value]) => [
+                key,
+                interpolate(value, outputs),
+              ])
+            )
+            outputs[id] = await executor({ values, getStagehand })
+          }
+          updateStep(id, "done")
+        } catch (error) {
+          updateStep(id, "failed")
+          await metadata.flush()
+          throw error
         }
       }
     } finally {
@@ -77,6 +104,6 @@ export const runWorkflowTask = task({
       await browser?.close()
     }
 
-    return { steps: order.length }
+    return { steps }
   },
 })
