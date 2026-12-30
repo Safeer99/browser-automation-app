@@ -1,0 +1,128 @@
+"use client"
+
+import prettyMilliseconds from "pretty-ms"
+
+import { Spinner } from "@/components/ui/spinner"
+import { NodeIcon } from "@/features/workflows/components/right-sidebar"
+import { useWorkflowRuns } from "@/features/workflows/components/workflow-runs-provider"
+import { cn } from "@/lib/utils"
+
+export type StepSelection = {
+  runId: string
+  stepId: string
+}
+
+const FAILED_RUN_STATUSES = new Set([
+  "FAILED",
+  "CRASHED",
+  "TIMED_OUT",
+  "SYSTEM_FAILURE",
+  "INTERRUPTED",
+])
+
+interface LogsPanelProps {
+  selected: StepSelection | null
+  onSelect: (selection: StepSelection) => void
+}
+
+export function LogsPanel({ selected, onSelect }: LogsPanelProps) {
+  const runs = useWorkflowRuns()
+
+  if (runs.length === 0) {
+    return (
+      <div className="flex size-full items-center justify-center p-4 text-sm text-muted-foreground">
+        No runs yet
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex size-full flex-col overflow-y-auto divide-y divide-border">
+      {runs.map((run) => {
+        const isRunFailed = FAILED_RUN_STATUSES.has(run.status)
+
+        return (
+          <div key={run.id} className="flex flex-col">
+            <div className="flex items-center justify-between gap-2 bg-muted/40 px-3 py-1.5 text-xs">
+              <div className="flex items-center gap-2">
+                {run.isLive && <Spinner className="size-3 text-blue-500" />}
+                <span
+                  className={cn(
+                    "font-medium",
+                    isRunFailed ? "text-destructive" : "text-foreground"
+                  )}
+                >
+                  {run.status}
+                </span>
+                <span className="text-muted-foreground">
+                  {new Date(run.createdAt).toLocaleTimeString()}
+                </span>
+              </div>
+              {run.durationMs > 0 && (
+                <span className="text-muted-foreground tabular-nums">
+                  {prettyMilliseconds(run.durationMs)}
+                </span>
+              )}
+            </div>
+
+            {run.steps.length === 0 && run.error ? (
+              <div className="px-3 py-2 text-xs text-destructive">
+                {run.error}
+              </div>
+            ) : (
+              <div className="flex flex-col py-1">
+                {run.steps.map((step) => {
+                  const isRunning = run.isLive && step.status === "running"
+                  const isFailed = step.status === "failed"
+                  const isPending = step.status === "pending"
+                  const isSelected =
+                    selected?.runId === run.id && selected?.stepId === step.id
+
+                  return (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => onSelect({ runId: run.id, stepId: step.id })}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-1.5 text-left text-xs transition-colors hover:bg-accent/60",
+                        isPending && "opacity-50",
+                        isFailed && "text-destructive",
+                        isSelected && "bg-accent text-accent-foreground"
+                      )}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <NodeIcon type={step.type} className="size-5" />
+                        <span className="truncate font-medium">
+                          {step.title}
+                        </span>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        {isRunning && (
+                          <Spinner className="size-3.5 text-blue-500" />
+                        )}
+                        {step.durationMs !== undefined && (
+                          <span
+                            className={cn(
+                              "tabular-nums",
+                              isFailed
+                                ? "text-destructive"
+                                : "text-muted-foreground"
+                            )}
+                          >
+                            {prettyMilliseconds(step.durationMs)}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}

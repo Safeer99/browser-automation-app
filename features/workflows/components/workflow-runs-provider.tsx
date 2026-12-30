@@ -8,7 +8,24 @@ import type {
   runWorkflowTask,
 } from "@/features/workflows/tasks/run-workflow"
 
+type TriggerRun = ReturnType<
+  typeof useRealtimeRunsWithTag<typeof runWorkflowTask>
+>["runs"][number]
+
+export type WorkflowRun = {
+  id: string
+  status: TriggerRun["status"]
+  isLive: boolean
+  createdAt: Date
+  startedAt?: Date
+  finishedAt?: Date
+  durationMs: number
+  steps: RunStep[]
+  error?: string
+}
+
 type WorkflowRunsContextValue = {
+  runs: WorkflowRun[]
   steps: RunStep[]
   isLive: boolean
 }
@@ -33,25 +50,33 @@ export function WorkflowRunsProvider({
   )
 
   const value = useMemo<WorkflowRunsContextValue>(() => {
-    const latestRun = runs.reduce<(typeof runs)[number] | undefined>(
-      (latest, run) =>
-        !latest ||
-        new Date(run.createdAt).getTime() >
-          new Date(latest.createdAt).getTime()
-          ? run
-          : latest,
-      undefined
-    )
+    const workflowRuns: WorkflowRun[] = [...runs]
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      )
+      .map((run) => ({
+        id: run.id,
+        status: run.status,
+        isLive: run.status === "QUEUED" || run.status === "EXECUTING",
+        createdAt: run.createdAt,
+        startedAt: run.startedAt,
+        finishedAt: run.finishedAt,
+        durationMs: run.durationMs,
+        steps:
+          run.output?.steps ??
+          (run.metadata?.steps as RunStep[] | undefined) ??
+          [],
+        error: run.error?.message,
+      }))
 
-    const steps =
-      latestRun?.output?.steps ??
-      (latestRun?.metadata?.steps as RunStep[] | undefined) ??
-      []
+    const latestRun = workflowRuns[0]
 
-    const isLive =
-      latestRun?.status === "QUEUED" || latestRun?.status === "EXECUTING"
-
-    return { steps, isLive }
+    return {
+      runs: workflowRuns,
+      steps: latestRun?.steps ?? [],
+      isLive: latestRun?.isLive ?? false,
+    }
   }, [runs])
 
   return (
@@ -61,6 +86,16 @@ export function WorkflowRunsProvider({
   )
 }
 
+export function useWorkflowRuns() {
+  const context = useContext(WorkflowRunsContext)
+  if (!context) {
+    throw new Error(
+      "useWorkflowRuns must be used within a WorkflowRunsProvider"
+    )
+  }
+  return context.runs
+}
+
 export function useLatestRunSteps() {
   const context = useContext(WorkflowRunsContext)
   if (!context) {
@@ -68,5 +103,5 @@ export function useLatestRunSteps() {
       "useLatestRunSteps must be used within a WorkflowRunsProvider"
     )
   }
-  return context
+  return { steps: context.steps, isLive: context.isLive }
 }

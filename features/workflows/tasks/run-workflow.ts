@@ -8,10 +8,16 @@ import {
   type NodeOutputs,
 } from "@/features/workflows/lib/interpolate"
 import { nodeExecutors } from "@/features/workflows/nodes/node-executors"
+import type { NodeType } from "@/features/workflows/nodes/node-registry"
 
 export type RunStep = {
   id: string
+  type: NodeType
+  title: string
   status: "pending" | "running" | "done" | "failed"
+  durationMs?: number
+  output?: unknown
+  error?: string
 }
 
 export const runWorkflowTask = task({
@@ -37,16 +43,21 @@ export const runWorkflowTask = task({
 
     logger.log(`Running workflow ${workflow.name}`, { steps: order.length })
 
-    const steps: RunStep[] = order.map((id) => ({ id, status: "pending" }))
-    metadata.set("steps", steps)
+    const steps: RunStep[] = order.map((id) => {
+      const node = byId.get(id)!
+      return {
+        id,
+        type: node.data.type,
+        title: node.data.title,
+        status: "pending",
+      }
+    })
+    metadata.set("steps", JSON.parse(JSON.stringify(steps)))
 
-    const updateStep = (id: string, status: RunStep["status"]) => {
+    const updateStep = (id: string, patch: Partial<Omit<RunStep, "id">>) => {
       const step = steps.find((s) => s.id === id)
-      if (step) step.status = status
-      metadata.set(
-        "steps",
-        steps.map((s) => ({ ...s }))
-      )
+      if (step) Object.assign(step, patch)
+      metadata.set("steps", JSON.parse(JSON.stringify(steps)))
     }
 
     // The run owns one Browserbase session, opened lazily on the first browser step
@@ -78,11 +89,13 @@ export const runWorkflowTask = task({
         const node = byId.get(id)!
         logger.log(`Running step: ${node.data.title}`)
 
-        updateStep(id, "running")
+        const startedAt = Date.now()
+        updateStep(id, { status: "running" })
         await metadata.flush()
 
         try {
           const executor = nodeExecutors[node.data.type]
+          let output: unknown
           if (executor) {
             const values = Object.fromEntries(
               Object.entries(node.data.values).map(([key, value]) => [
@@ -90,11 +103,20 @@ export const runWorkflowTask = task({
                 interpolate(value, outputs),
               ])
             )
-            outputs[id] = await executor({ values, getStagehand })
+            output = await executor({ values, getStagehand })
+            outputs[id] = output
           }
-          updateStep(id, "done")
+          updateStep(id, {
+            status: "done",
+            durationMs: Date.now() - startedAt,
+            ...(output !== undefined ? { output } : {}),
+          })
         } catch (error) {
-          updateStep(id, "failed")
+          updateStep(id, {
+            status: "failed",
+            durationMs: Date.now() - startedAt,
+            error: error instanceof Error ? error.message : String(error),
+          })
           await metadata.flush()
           throw error
         }
