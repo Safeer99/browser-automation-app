@@ -17,11 +17,26 @@ export async function agent({
   stagehand: Stagehand
   instruction: string
 }) {
+  const history: string[] = []
+  let lastActionKey: string | null = null
+
   for (let step = 0; step < MAX_STEPS; step++) {
+    const page = await stagehand.browser.context.activePage()
+    const currentUrl = (await page?.url()) ?? ""
+    const historyBlock =
+      history.length > 0
+        ? `Actions already completed (do NOT repeat these; advance to the next step):\n${history
+            .map((entry, index) => `${index + 1}. ${entry}`)
+            .join("\n")}`
+        : "No actions have been taken yet."
+
     const { data } = await stagehand.extract(
-      `Evaluate the current page against this goal: "${instruction}". ` +
-        `If the goal is finished (succeeded or failed), set completed=true, success accordingly, and summarize the outcome. ` +
-        `Otherwise set completed=false, success=false, summarize progress, and provide a single atomic nextAction to perform.`,
+      `Goal: "${instruction}"\n` +
+        `Current URL: ${currentUrl}\n` +
+        `${historyBlock}\n\n` +
+        `Evaluate the current page and the completed actions above against the goal. ` +
+        `If the entire goal is finished (succeeded or failed), set completed=true, success accordingly, and summarize the outcome. ` +
+        `Otherwise set completed=false, success=false, summarize progress so far, and provide the single next atomic action (nextAction) that has NOT already been done.`,
       // Stagehand bundles its own nested zod copy, so align the schema type.
       StepPlanSchema as unknown as Parameters<Stagehand["extract"]>[1]
     )
@@ -53,6 +68,19 @@ export async function agent({
       }
     }
 
+    const actionKey = JSON.stringify([
+      action.selector,
+      action.method ?? "",
+      action.arguments ?? [],
+    ])
+    if (actionKey === lastActionKey) {
+      return {
+        success: false,
+        message: `Stopped to avoid repeating the same action: ${plan.nextAction}`,
+        completed: false,
+      }
+    }
+
     const { data: actResult } = await stagehand.act(action)
     if (!actResult.success) {
       return {
@@ -61,6 +89,9 @@ export async function agent({
         completed: false,
       }
     }
+
+    lastActionKey = actionKey
+    history.push(`${plan.nextAction} -> ${actResult.message}`)
   }
 
   return {
