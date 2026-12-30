@@ -9,6 +9,7 @@ import {
 } from "@/features/workflows/nodes/node-registry"
 import { observe } from "@/features/workflows/nodes/observe"
 import { openUrl } from "@/features/workflows/nodes/open-url"
+import { sendEmail } from "@/features/workflows/nodes/send-email"
 
 export type NodeContext = {
   values: Record<string, string>
@@ -36,5 +37,11 @@ export const nodeExecutors: Partial<Record<NodeType, NodeExecutor>> = {
     agent({
       stagehand: await getStagehand(),
       instruction: values.instruction,
+    }),
+  "send-email": async ({ values }) =>
+    sendEmail({
+      to: values.to,
+      subject: values.subject,
+      body: values.body,
     }),
 } satisfies Record<ActionNodeType, NodeExecutor>
