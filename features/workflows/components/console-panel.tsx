@@ -10,16 +10,22 @@ import {
 import { InspectorPanel } from "@/features/workflows/components/inspector-panel"
 import {
   LogsPanel,
-  type StepSelection,
+  type ConsoleSelection,
 } from "@/features/workflows/components/logs-panel"
 
 export function ConsolePanel() {
-  const [selected, setSelected] = useState<StepSelection | null>(null)
+  const [selected, setSelected] = useState<ConsoleSelection | null>(null)
 
-  const handleSelect = (next: StepSelection) => {
-    setSelected((prev) =>
-      prev?.runId === next.runId && prev?.stepId === next.stepId ? null : next
-    )
+  const handleSelect = (next: ConsoleSelection) => {
+    setSelected((prev) => {
+      if (!prev || prev.kind !== next.kind || prev.runId !== next.runId) {
+        return next
+      }
+      if (prev.kind === "step" && next.kind === "step") {
+        return prev.stepId === next.stepId ? null : next
+      }
+      return null
+    })
   }
 
   return (

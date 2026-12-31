@@ -1,5 +1,6 @@
 "use client"
 
+import { Video } from "lucide-react"
 import prettyMilliseconds from "pretty-ms"
 
 import { Spinner } from "@/components/ui/spinner"
@@ -7,10 +8,9 @@ import { NodeIcon } from "@/features/workflows/components/right-sidebar"
 import { useWorkflowRuns } from "@/features/workflows/components/workflow-runs-provider"
 import { cn } from "@/lib/utils"
 
-export type StepSelection = {
-  runId: string
-  stepId: string
-}
+export type ConsoleSelection =
+  | { kind: "step"; runId: string; stepId: string }
+  | { kind: "replay"; runId: string }
 
 const FAILED_RUN_STATUSES = new Set([
   "FAILED",
@@ -21,8 +21,8 @@ const FAILED_RUN_STATUSES = new Set([
 ])
 
 interface LogsPanelProps {
-  selected: StepSelection | null
-  onSelect: (selection: StepSelection) => void
+  selected: ConsoleSelection | null
+  onSelect: (selection: ConsoleSelection) => void
 }
 
 export function LogsPanel({ selected, onSelect }: LogsPanelProps) {
@@ -76,13 +76,17 @@ export function LogsPanel({ selected, onSelect }: LogsPanelProps) {
                   const isFailed = step.status === "failed"
                   const isPending = step.status === "pending"
                   const isSelected =
-                    selected?.runId === run.id && selected?.stepId === step.id
+                    selected?.kind === "step" &&
+                    selected.runId === run.id &&
+                    selected.stepId === step.id
 
                   return (
                     <button
                       key={step.id}
                       type="button"
-                      onClick={() => onSelect({ runId: run.id, stepId: step.id })}
+                      onClick={() =>
+                        onSelect({ kind: "step", runId: run.id, stepId: step.id })
+                      }
                       aria-pressed={isSelected}
                       className={cn(
                         "flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-1.5 text-left text-xs transition-colors hover:bg-accent/60",
@@ -118,6 +122,30 @@ export function LogsPanel({ selected, onSelect }: LogsPanelProps) {
                     </button>
                   )
                 })}
+                {!run.isLive && run.sessionId && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSelect({ kind: "replay", runId: run.id })
+                    }
+                    aria-pressed={
+                      selected?.kind === "replay" && selected.runId === run.id
+                    }
+                    className={cn(
+                      "flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-1.5 text-left text-xs transition-colors hover:bg-accent/60",
+                      selected?.kind === "replay" &&
+                        selected.runId === run.id &&
+                        "bg-accent text-accent-foreground"
+                    )}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">
+                        <Video className="size-3" />
+                      </span>
+                      <span className="truncate font-medium">Replay</span>
+                    </div>
+                  </button>
+                )}
               </div>
             )}
           </div>

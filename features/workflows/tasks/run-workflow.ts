@@ -67,12 +67,14 @@ export const runWorkflowTask = task({
 
     let browser: Awaited<ReturnType<typeof browserbase.launch>> | undefined
     let stagehand: Stagehand | undefined
+    let sessionId: string | undefined
 
     const getStagehand = async () => {
       if (stagehand) return stagehand
       browser = await browserbase.launch({
         apiKey: process.env.BROWSERBASE_API_KEY!,
       })
+      sessionId = browser.sessionId
       stagehand = await Stagehand.create({
         browser,
         apiKey: process.env.BROWSERBASE_API_KEY!,
@@ -126,6 +128,6 @@ export const runWorkflowTask = task({
       await browser?.close()
     }
 
-    return { steps }
+    return { steps, sessionId }
   },
 })

@@ -21,6 +21,7 @@ export type WorkflowRun = {
   finishedAt?: Date
   durationMs: number
   steps: RunStep[]
+  sessionId?: string
   error?: string
 }
 
@@ -67,6 +68,7 @@ export function WorkflowRunsProvider({
           run.output?.steps ??
           (run.metadata?.steps as RunStep[] | undefined) ??
           [],
+        sessionId: run.output?.sessionId,
         error: run.error?.message,
       }))
 
