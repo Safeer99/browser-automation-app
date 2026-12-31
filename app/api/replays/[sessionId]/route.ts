@@ -6,12 +6,15 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> }
 ) {
-  const { userId, orgId } = await auth()
+  const { userId, orgId, has } = await auth()
   if (!userId) {
     return new Response("Unauthorized", { status: 401 })
   }
   if (!orgId) {
     return new Response("Organization required", { status: 403 })
+  }
+  if (!has({ plan: "pro" })) {
+    return new Response("Pro plan required", { status: 403 })
   }
 
   const apiKey = process.env.BROWSERBASE_API_KEY

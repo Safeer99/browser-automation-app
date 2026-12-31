@@ -1,11 +1,12 @@
 "use client"
 
-import { Video } from "lucide-react"
+import { Lock, Video } from "lucide-react"
 import prettyMilliseconds from "pretty-ms"
 
 import { Spinner } from "@/components/ui/spinner"
 import { NodeIcon } from "@/features/workflows/components/right-sidebar"
 import { useWorkflowRuns } from "@/features/workflows/components/workflow-runs-provider"
+import { useOrgPro } from "@/features/workflows/hooks/use-org-pro"
 import { cn } from "@/lib/utils"
 
 export type ConsoleSelection =
@@ -27,6 +28,7 @@ interface LogsPanelProps {
 
 export function LogsPanel({ selected, onSelect }: LogsPanelProps) {
   const runs = useWorkflowRuns()
+  const { isPro, upgrade } = useOrgPro()
 
   if (runs.length === 0) {
     return (
@@ -126,24 +128,41 @@ export function LogsPanel({ selected, onSelect }: LogsPanelProps) {
                   <button
                     type="button"
                     onClick={() =>
-                      onSelect({ kind: "replay", runId: run.id })
+                      isPro
+                        ? onSelect({ kind: "replay", runId: run.id })
+                        : upgrade()
                     }
                     aria-pressed={
-                      selected?.kind === "replay" && selected.runId === run.id
+                      isPro &&
+                      selected?.kind === "replay" &&
+                      selected.runId === run.id
                     }
                     className={cn(
                       "flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-1.5 text-left text-xs transition-colors hover:bg-accent/60",
-                      selected?.kind === "replay" &&
+                      !isPro && "text-muted-foreground",
+                      isPro &&
+                        selected?.kind === "replay" &&
                         selected.runId === run.id &&
                         "bg-accent text-accent-foreground"
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">
+                      <span
+                        className={cn(
+                          "flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground",
+                          !isPro && "opacity-60"
+                        )}
+                      >
                         <Video className="size-3" />
                       </span>
                       <span className="truncate font-medium">Replay</span>
                     </div>
+                    {!isPro && (
+                      <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
+                        <Lock className="size-3" />
+                        <span>Upgrade to Pro</span>
+                      </span>
+                    )}
                   </button>
                 )}
               </div>

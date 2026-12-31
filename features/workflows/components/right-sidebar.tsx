@@ -7,7 +7,7 @@ import {
   useStore,
   useStoreApi,
 } from "@xyflow/react"
-import { MoreHorizontal, Play, Trash2 } from "lucide-react"
+import { Lock, MoreHorizontal, Play, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -34,6 +34,7 @@ import {
   deleteWorkflowAction,
   runWorkflowAction,
 } from "@/features/workflows/actions"
+import { useOrgPro } from "@/features/workflows/hooks/use-org-pro"
 import { useUpstreamConnections } from "@/features/workflows/hooks/use-upstream-connections"
 import {
   nodeRegistry,
@@ -291,8 +292,14 @@ function Palette() {
   const { getNodes, addNodes, screenToFlowPosition } =
     useReactFlow<StepNodeType>()
   const store = useStoreApi()
+  const { isPro, upgrade } = useOrgPro()
 
   const add = (type: NodeType) => {
+    if (type === "agent" && !isPro) {
+      upgrade()
+      return
+    }
+
     const def = nodeRegistry[type]
     const nodes = getNodes()
 
@@ -344,17 +351,34 @@ function Palette() {
             <AccordionContent className="flex flex-col gap-0.5">
               {definitions
                 .filter((def) => def.kind === section.kind)
-                .map((def) => (
-                  <Button
-                    key={def.type}
-                    variant="ghost"
-                    onClick={() => add(def.type as NodeType)}
-                    className="justify-start gap-2.5 px-1.5 text-xs"
-                  >
-                    <NodeIcon type={def.type as NodeType} />
-                    {def.label}
-                  </Button>
-                ))}
+                .map((def) => {
+                  const locked = def.type === "agent" && !isPro
+                  return (
+                    <Button
+                      key={def.type}
+                      variant="ghost"
+                      onClick={() => add(def.type as NodeType)}
+                      title={
+                        locked
+                          ? "Upgrade to Pro to add the Agent node"
+                          : undefined
+                      }
+                      className={cn(
+                        "justify-start gap-2.5 px-1.5 text-xs",
+                        locked && "text-muted-foreground"
+                      )}
+                    >
+                      <NodeIcon
+                        type={def.type as NodeType}
+                        className={locked ? "opacity-60" : undefined}
+                      />
+                      <span>{def.label}</span>
+                      {locked && (
+                        <Lock className="ml-auto size-3.5 text-muted-foreground" />
+                      )}
+                    </Button>
+                  )
+                })}
             </AccordionContent>
           </AccordionItem>
         ))}
